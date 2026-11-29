@@ -158,6 +158,10 @@ export async function compareDocumentVersions(id, fromVersion, toVersion) {
   return apiRequest(`/api/documents/${id}/versions/compare?from=${fromVersion}&to=${toVersion}`);
 }
 
+export async function compareDocuments(doc1Id, doc2Id) {
+  return apiRequest(`/api/documents/compare?doc1=${encodeURIComponent(doc1Id)}&doc2=${encodeURIComponent(doc2Id)}`);
+}
+
 export async function replaceDocumentFile(id, file, { changeReason = '' } = {}) {
   const formData = new FormData();
   formData.append('file', file);
@@ -179,5 +183,16 @@ export async function transferOwnership(id, transferDetails) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(transferDetails)
+  });
+}
+
+export async function fetchDocumentGis(id) {
+  return apiRequest(`/api/documents/${id}/gis`);
+}
+
+export async function validateDocumentGis(id) {
+  return apiRequest(`/api/documents/${id}/gis/validate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
   });
 }

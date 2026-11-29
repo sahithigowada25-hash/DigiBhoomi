@@ -1,12 +1,28 @@
 const mongoose = require('mongoose');
 
-// Reusable sub-schema for individual extracted land fields
+// Reusable sub-schema for standard individual extracted land fields
 const ExtractedFieldSchema = new mongoose.Schema({
   value: { type: String, default: '' },
   rawText: { type: String, default: null },
   rawOcrText: { type: String, default: null },
   confidence: { type: Number, default: null }, // e.g. 0.0 to 1.0 (null for Gemini unless verified)
   confidenceSource: { type: String, default: null }, // e.g., 'GEMINI_MULTIMODAL', 'OCR_ENGINE', 'MANUAL_OVERRIDE'
+  isFlagged: { type: Boolean, default: false },
+  reviewStatus: {
+    type: String,
+    enum: ['Unreviewed', 'Accepted', 'Corrected', 'Rejected'],
+    default: 'Unreviewed'
+  }
+}, { _id: false });
+
+// Dedicated sub-schema for extracted area field supporting both value and an optional unit
+const ExtractedAreaFieldSchema = new mongoose.Schema({
+  value: { type: String, default: '' },
+  unit: { type: String },
+  rawText: { type: String, default: null },
+  rawOcrText: { type: String, default: null },
+  confidence: { type: Number, default: null },
+  confidenceSource: { type: String, default: null },
   isFlagged: { type: Boolean, default: false },
   reviewStatus: {
     type: String,
@@ -112,12 +128,43 @@ const DocumentSchema = new mongoose.Schema({
     },
     lastAnalyzedAt: { type: Date, default: null }
   },
+  gisValidation: {
+    status: {
+      type: String,
+      enum: ['NOT_RUN', 'MATCHED', 'POTENTIAL_DISCREPANCY', 'UNABLE_TO_VERIFY'],
+      default: 'NOT_RUN'
+    },
+    validatedAt: { type: Date, default: null },
+    validatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    matchedMandalId: { type: Number, default: null },
+    matchedDistrict: { type: String, default: null },
+    matchedMandal: { type: String, default: null },
+    mandalType: { type: String, default: null },
+    revenueDivision: { type: String, default: null },
+    datasetMetadata: {
+      source: { type: String, default: null },
+      layerId: { type: Number, default: null },
+      layerName: { type: String, default: null },
+      crs: { type: String, default: null },
+      retrievalDate: { type: String, default: null },
+      featureCount: { type: Number, default: null },
+      fingerprint: { type: String, default: null }
+    },
+    discrepancies: [{
+      field: { type: String, required: true },
+      documentValue: { type: String, default: '' },
+      gisValue: { type: String, default: '' },
+      severity: { type: String, enum: ['INFO', 'WARNING', 'CRITICAL'], default: 'WARNING' },
+      message: { type: String, required: true }
+    }],
+    lastAnalyzedAt: { type: Date, default: null }
+  },
   landDetails: {
     ownerName: { type: ExtractedFieldSchema, default: () => ({}) },
     surveyNumber: { type: ExtractedFieldSchema, default: () => ({}) },
     khasraNumber: { type: ExtractedFieldSchema, default: () => ({}) },
     khataNumber: { type: ExtractedFieldSchema, default: () => ({}) },
-    area: { type: ExtractedFieldSchema, default: () => ({}) },
+    area: { type: ExtractedAreaFieldSchema, default: () => ({}) },
     areaUnit: { type: ExtractedFieldSchema, default: () => ({}) },
     landArea: {
       value: { type: String, default: '' },
